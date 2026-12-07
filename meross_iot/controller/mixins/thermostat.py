@@ -13,7 +13,8 @@ _THERMOSTAT_MAX_SETTABLE_TEMP = 35
 
 class ThermostatState:
     _state: Dict
-    def __init__(self, state: Dict = None):
+    def __init__(self, state: Dict = None, temperature_scale: float = 10.0):
+        self._temperature_scale = temperature_scale
         if state is not None:
             self._state = state
 
@@ -71,7 +72,7 @@ class ThermostatState:
         temp = self._state.get('targetTemp')
         if temp is None:
             return None
-        return float(temp)/10.0
+        return float(temp)/self._temperature_scale
 
     @property
     def min_temperature_celsius(self) -> Optional[float]:
@@ -79,7 +80,7 @@ class ThermostatState:
         temp = self._state.get('min')
         if temp is None:
             return None
-        return float(temp)/10.0
+        return float(temp)/self._temperature_scale
 
     @property
     def max_temperature_celsius(self) -> Optional[float]:
@@ -87,7 +88,7 @@ class ThermostatState:
         temp = self._state.get('max')
         if temp is None:
             return None
-        return float(temp)/10.0
+        return float(temp)/self._temperature_scale
 
     @property
     def current_temperature_celsius(self) -> Optional[float]:
@@ -95,7 +96,7 @@ class ThermostatState:
         temp = self._state.get('currentTemp')
         if temp is None:
             return None
-        return float(temp)/10.0
+        return float(temp)/self._temperature_scale
 
     @property
     def heat_temperature_celsius(self) -> Optional[float]:
@@ -103,7 +104,7 @@ class ThermostatState:
         temp = self._state.get('heatTemp')
         if temp is None:
             return None
-        return float(temp)/10.0
+        return float(temp)/self._temperature_scale
 
     @property
     def cool_temperature_celsius(self) -> Optional[float]:
@@ -111,7 +112,7 @@ class ThermostatState:
         temp = self._state.get('coolTemp')
         if temp is None:
             return None
-        return float(temp)/10.0
+        return float(temp)/self._temperature_scale
 
     @property
     def eco_temperature_celsius(self) -> Optional[float]:
@@ -119,7 +120,7 @@ class ThermostatState:
         temp = self._state.get('ecoTemp')
         if temp is None:
             return None
-        return float(temp)/10.0
+        return float(temp)/self._temperature_scale
 
     @property
     def manual_temperature_celsius(self) -> Optional[float]:
@@ -127,7 +128,7 @@ class ThermostatState:
         temp = self._state.get('manualTemp')
         if temp is None:
             return None
-        return float(temp)/10.0
+        return float(temp)/self._temperature_scale
 
 
 class ThermostatModeMixin:
@@ -276,7 +277,7 @@ class ThermostatModeBMixin:
             channel_index = c['channel']
             state = self._thermostat_state_by_channel.get(channel_index)
             if state is None:
-                state = ThermostatState(c)
+                state = ThermostatState(c, temperature_scale=100.0)
                 self._thermostat_state_by_channel[channel_index] = state
             else:
                 state.update(c)
@@ -329,8 +330,8 @@ class ThermostatModeBMixin:
     def _align_temp(self, temperature:float, channel: int = 0) -> float:
         """
             Given an input temperature for a specific channel, checks if the temperature is within the ranges
-            of acceptable values and rounds it to the nearest 0.5 value. It also applies the 10x multiplication
-            as Meross devices requires decimal-degrees
+            of acceptable values and rounds it to the nearest 0.5 value. It also applies the 100x multiplication
+            required by the ModeB protocol.
         """
         # Retrieve the min/max settable values from the state.
         # If this is not available, assume some defaults
@@ -347,7 +348,7 @@ class ThermostatModeBMixin:
         # Round temp value to 0.5
         quotient = temperature/0.5
         quotient = round(quotient)
-        final_temp = quotient*5
+        final_temp = quotient*50
         return final_temp
 
     async def async_set_thermostat_config(self,
